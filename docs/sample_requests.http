@@ -1,0 +1,102 @@
+### iProcure — runnable sample requests
+### Use with VS Code "REST Client", JetBrains HTTP client, or translate to curl.
+### Run them top-to-bottom: sign up → ingest → poll → chat.
+
+@base = http://localhost:8000
+
+### 0. Health
+GET {{base}}/health
+
+### 1. Sign up (or log in) — capture the token
+# @name auth
+POST {{base}}/api/auth/signup
+Content-Type: application/json
+
+{ "email": "demo@example.com", "password": "secret123" }
+
+### Grab the token from the response above
+@token = {{auth.response.body.access_token}}
+
+# ─────────────────────────  WEBSITE SCRAPING  ─────────────────────────
+
+### 2. Ingest a website (returns a document_id; processing is async)
+# @name ingest
+POST {{base}}/api/ingest
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "url": "https://books.toscrape.com/", "max_pages": 8, "max_depth": 1 }
+
+@docId = {{ingest.response.body.document_id}}
+
+### 3. Poll status until "ready" (pending → scraping → embedding → ready)
+GET {{base}}/api/documents/{{docId}}
+Authorization: Bearer {{token}}
+
+### 4. List your documents
+GET {{base}}/api/documents
+Authorization: Bearer {{token}}
+
+### 5. Document detail (pages, content samples, images)
+GET {{base}}/api/documents/{{docId}}/detail
+Authorization: Bearer {{token}}
+
+### 6. Discover websites to ingest (AI-suggested + reachability-verified)
+GET {{base}}/api/search?q=AI coding assistants&limit=6
+Authorization: Bearer {{token}}
+
+# ─────────────────────────────  CHAT  ─────────────────────────────
+
+### 7. Ask an IN-CONTEXT question -> grounded answer + citations + images
+POST {{base}}/api/query
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "query": "What books and their prices are available?", "document_id": {{docId}} }
+
+### 8. Ask an OUT-OF-CONTEXT question -> grounded:false, no citations (refusal)
+POST {{base}}/api/query
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "query": "What is the capital of France?", "document_id": {{docId}} }
+
+### 9. Agentic routing: name a fresh URL -> scrape_then_answer
+POST {{base}}/api/query
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "query": "Summarise what https://example.com is about" }
+
+### 10. Streaming chat is over WebSocket (not HTTP):
+###     ws://localhost:8080/api/ws/query
+###     send once: {"query":"...","document_id":N,"token":"<jwt>"}
+###     receive events: route → status? → token… → done
+
+# ─────────────────────────  GROUPS & HISTORY  ─────────────────────────
+
+### 11. Create a group, then add a document to it
+# @name group
+POST {{base}}/api/groups
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Reading list" }
+
+###
+POST {{base}}/api/groups/{{group.response.body.id}}/documents
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "document_id": {{docId}} }
+
+### 12. Chat across a whole group
+POST {{base}}/api/query
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "query": "Compare the offerings across these sites", "group_id": {{group.response.body.id}} }
+
+### 13. Your conversations (history)
+GET {{base}}/api/conversations
+Authorization: Bearer {{token}}

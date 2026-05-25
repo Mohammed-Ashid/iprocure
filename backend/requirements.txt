@@ -1,0 +1,38 @@
+# ── Web framework ──
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic==2.10.4
+pydantic-settings==2.7.1
+
+# ── Database / vector store ──
+SQLAlchemy==2.0.36
+psycopg[binary]==3.2.3
+pgvector==0.3.6
+
+# ── Scraping ──
+httpx==0.28.1
+beautifulsoup4==4.12.3
+lxml==5.3.0
+# Headless-browser rendering for JS-heavy pages. Version matches the
+# mcr.microsoft.com/playwright/python base image (browsers preinstalled there).
+playwright==1.49.0
+
+# ── RAG / AI ──
+openai==1.59.6
+tiktoken==0.8.0
+tenacity==9.0.0
+
+# ── Agentic routing (Guardian of Domain) ──
+langgraph==0.2.62
+langchain-core==0.3.28
+langchain-openai==0.2.14
+
+# ── Knowledge graph ──
+neo4j==5.27.0
+
+# ── Auth ──
+bcrypt==4.2.1
+PyJWT==2.10.1
+
+# ── Tests ──
+pytest==8.3.4
